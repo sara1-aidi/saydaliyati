@@ -17,11 +17,11 @@ class ProductCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = product;
     return Material(
-      color: Colors.white,
+      color: context.colors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: context.colors.border),
       ),
       child: InkWell(
         onTap: () => Navigator.of(context).push(
@@ -49,12 +49,12 @@ class ProductCard extends ConsumerWidget {
                       ),
                     ),
                   if (p.requiresPrescription)
-                    const Positioned(
+                    Positioned(
                       right: 8,
                       top: 8,
                       child: _Badge(
                         text: 'Rx',
-                        background: AppColors.amberSoft,
+                        background: context.colors.amberSoft,
                         foreground: AppColors.amber,
                       ),
                     ),
@@ -71,8 +71,8 @@ class ProductCard extends ConsumerWidget {
                       p.brand,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.muted,
+                      style: TextStyle(
+                        color: context.colors.muted,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -93,7 +93,8 @@ class ProductCard extends ConsumerWidget {
                       p.form,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.muted, fontSize: 11.5),
+                      style: TextStyle(
+                          color: context.colors.muted, fontSize: 11.5),
                     ),
                     const Spacer(),
                     AvailabilityPill(product: p),
@@ -108,8 +109,8 @@ class ProductCard extends ConsumerWidget {
                               if (p.oldPrice != null)
                                 Text(
                                   formatDA(p.oldPrice!),
-                                  style: const TextStyle(
-                                    color: AppColors.muted,
+                                  style: TextStyle(
+                                    color: context.colors.muted,
                                     fontSize: 10.5,
                                     decoration: TextDecoration.lineThrough,
                                   ),
@@ -148,7 +149,8 @@ class ProductCard extends ConsumerWidget {
 }
 
 class _Badge extends StatelessWidget {
-  const _Badge({required this.text, required this.background, required this.foreground});
+  const _Badge(
+      {required this.text, required this.background, required this.foreground});
   final String text;
   final Color background;
   final Color foreground;
@@ -162,7 +164,8 @@ class _Badge extends StatelessWidget {
         ),
         child: Text(
           text,
-          style: TextStyle(color: foreground, fontSize: 11, fontWeight: FontWeight.w800),
+          style: TextStyle(
+              color: foreground, fontSize: 11, fontWeight: FontWeight.w800),
         ),
       );
 }
@@ -174,7 +177,7 @@ class _AddButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: enabled ? AppColors.primary : AppColors.border,
+        color: enabled ? AppColors.primary : context.colors.border,
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -185,7 +188,7 @@ class _AddButton extends StatelessWidget {
             child: Icon(
               Icons.add_rounded,
               size: 22,
-              color: enabled ? Colors.white : AppColors.muted,
+              color: enabled ? Colors.white : context.colors.muted,
             ),
           ),
         ),

@@ -7,6 +7,18 @@ from security import hash_password
 
 DB_PATH = Path(__file__).with_name("saydaliyati.db")
 SEED_PATH = Path(__file__).with_name("seed_products.json")
+UPLOADS_DIR = Path(__file__).with_name("uploads")
+AVATARS_DIR = UPLOADS_DIR / "avatars"
+
+# Columns added after the first version (Exercise 7). Databases created before
+# that get them through ALTER TABLE, so nobody has to delete saydaliyati.db.
+USER_EXTRA_COLUMNS = {
+    "phone": "TEXT NOT NULL DEFAULT ''",
+    "address": "TEXT NOT NULL DEFAULT ''",
+    "latitude": "REAL",
+    "longitude": "REAL",
+    "avatar_path": "TEXT",
+}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -15,6 +27,11 @@ CREATE TABLE IF NOT EXISTS users (
     email         TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     role          TEXT NOT NULL CHECK (role IN ('client', 'pharmacist')),
+    phone         TEXT NOT NULL DEFAULT '',
+    address       TEXT NOT NULL DEFAULT '',
+    latitude      REAL,
+    longitude     REAL,
+    avatar_path   TEXT,
     created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -75,6 +92,11 @@ def init_db() -> None:
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    existing = {r[1] for r in conn.execute("PRAGMA table_info(users)")}
+    for column, definition in USER_EXTRA_COLUMNS.items():
+        if column not in existing:
+            conn.execute(f"ALTER TABLE users ADD COLUMN {column} {definition}")
+    AVATARS_DIR.mkdir(parents=True, exist_ok=True)
 
     if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         demo_users = [

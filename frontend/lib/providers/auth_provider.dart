@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/api_client.dart';
 import '../models/app_user.dart';
@@ -20,8 +21,51 @@ class AuthNotifier extends Notifier<AppUser?> {
   /// Creates a CLIENT account and signs the user in straight away.
   Future<void> register(String name, String email, String password) async {
     final data = await _api.post('/auth/register',
-        auth: false, body: {'name': name, 'email': email, 'password': password});
+        auth: false,
+        body: {'name': name, 'email': email, 'password': password});
     state = AppUser.fromJson(data as Map<String, dynamic>);
+  }
+
+  // ------------------------------------------------ profile (Exercise 7)
+  Future<void> updateProfile({
+    required String name,
+    required String email,
+    required String phone,
+  }) async {
+    final data = await _api
+        .put('/users/me', body: {'name': name, 'email': email, 'phone': phone});
+    _applyProfile(data);
+  }
+
+  /// The server keeps THIS session and signs out the user's other devices.
+  Future<void> changePassword(String currentPassword, String newPassword) =>
+      _api.put('/users/me/password', body: {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      });
+
+  Future<void> updateAddress(
+      String address, double latitude, double longitude) async {
+    final data = await _api.put('/users/me/address', body: {
+      'address': address,
+      'latitude': latitude,
+      'longitude': longitude,
+    });
+    _applyProfile(data);
+  }
+
+  Future<void> uploadAvatar(Uint8List bytes, String filename) async {
+    _applyProfile(await _api.upload('/users/me/avatar', bytes, filename));
+  }
+
+  Future<void> removeAvatar() async {
+    _applyProfile(await _api.delete('/users/me/avatar'));
+  }
+
+  void _applyProfile(dynamic data) {
+    final current = state;
+    if (current == null) return; // signed out while the request was running
+    state = current.withProfile(data as Map<String, dynamic>);
   }
 
   Future<void> logout() async {

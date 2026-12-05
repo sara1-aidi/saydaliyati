@@ -43,13 +43,13 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     final qty = _qty > remaining && remaining > 0 ? remaining : _qty;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
             pinned: true,
             expandedHeight: 290,
-            backgroundColor: p.category.tint,
+            backgroundColor: categoryTint(context, p.category),
             surfaceTintColor: Colors.transparent,
             automaticallyImplyLeading: false,
             leadingWidth: 62,
@@ -89,9 +89,10 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
               preferredSize: const Size.fromHeight(26),
               child: Container(
                 height: 26,
-                decoration: const BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                decoration: BoxDecoration(
+                  color: context.colors.background,
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(28)),
                 ),
               ),
             ),
@@ -108,23 +109,23 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         icon: p.category.icon,
                         label: p.category.label,
                         color: p.category.color,
-                        background: p.category.tint,
+                        background: categoryTint(context, p.category),
                       ),
                       if (p.requiresPrescription) ...[
                         const SizedBox(width: 8),
-                        const _Tag(
+                        _Tag(
                           icon: Icons.description_rounded,
                           label: 'Prescription required',
                           color: AppColors.amber,
-                          background: AppColors.amberSoft,
+                          background: context.colors.amberSoft,
                         ),
                       ],
                     ],
                   ),
                   const SizedBox(height: 14),
                   Text(p.brand,
-                      style: const TextStyle(
-                          color: AppColors.muted,
+                      style: TextStyle(
+                          color: context.colors.muted,
                           fontWeight: FontWeight.w600,
                           fontSize: 14)),
                   const SizedBox(height: 2),
@@ -135,7 +136,8 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(p.form,
-                      style: const TextStyle(color: AppColors.muted, fontSize: 14)),
+                      style:
+                          TextStyle(color: context.colors.muted, fontSize: 14)),
                   const SizedBox(height: 16),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -154,8 +156,8 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Text(
                             formatDA(p.oldPrice!),
-                            style: const TextStyle(
-                              color: AppColors.muted,
+                            style: TextStyle(
+                              color: context.colors.muted,
                               decoration: TextDecoration.lineThrough,
                             ),
                           ),
@@ -167,7 +169,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: AppColors.dangerSoft,
+                              color: context.colors.dangerSoft,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -196,8 +198,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         ),
                         QuantityStepper(
                           value: qty,
-                          onDecrement:
-                              qty > 1 ? () => setState(() => _qty = qty - 1) : null,
+                          onDecrement: qty > 1
+                              ? () => setState(() => _qty = qty - 1)
+                              : null,
                           onIncrement: qty < remaining
                               ? () => setState(() => _qty = qty + 1)
                               : null,
@@ -207,22 +210,26 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                   ],
                   const SizedBox(height: 22),
                   const Text('Description',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 8),
                   Text(
                     p.description,
-                    style: const TextStyle(
-                        color: Color(0xFF3E5650), height: 1.55, fontSize: 14.5),
+                    style: TextStyle(
+                        color: context.colors.body,
+                        height: 1.55,
+                        fontSize: 14.5),
                   ),
                   const SizedBox(height: 22),
                   const Text('Product information',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 10),
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.colors.surface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: context.colors.border),
                     ),
                     child: Column(
                       children: [
@@ -231,7 +238,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         _InfoRow(label: 'Category', value: p.category.label),
                         _InfoRow(
                           label: 'Prescription',
-                          value: p.requiresPrescription ? 'Required' : 'Not required',
+                          value: p.requiresPrescription
+                              ? 'Required'
+                              : 'Not required',
                           last: true,
                         ),
                       ],
@@ -239,20 +248,20 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                   ),
                   const SizedBox(height: 16),
                   if (p.requiresPrescription)
-                    const _Notice(
+                    _Notice(
                       icon: Icons.description_rounded,
                       text:
                           'This medicine requires a valid prescription. Please have it ready when your order is delivered.',
                       color: AppColors.amber,
-                      background: AppColors.amberSoft,
+                      background: context.colors.amberSoft,
                     ),
                   if (p.requiresPrescription) const SizedBox(height: 10),
-                  const _Notice(
+                  _Notice(
                     icon: Icons.info_outline_rounded,
                     text:
                         'Read the leaflet before use. If symptoms persist, ask your doctor or pharmacist.',
                     color: AppColors.primary,
-                    background: AppColors.primarySoft,
+                    background: context.colors.primarySoft,
                   ),
                 ],
               ),
@@ -263,10 +272,10 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
       bottomNavigationBar: Container(
         padding: EdgeInsets.fromLTRB(
             20, 14, 20, 14 + MediaQuery.of(context).padding.bottom),
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: context.colors.surface,
           boxShadow: AppShadows.bar,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Row(
           children: [
@@ -274,12 +283,14 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Total',
-                    style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                Text('Total',
+                    style:
+                        TextStyle(color: context.colors.muted, fontSize: 12.5)),
                 const SizedBox(height: 2),
                 Text(
                   formatDA(p.price * qty),
-                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                      fontSize: 19, fontWeight: FontWeight.w800),
                 ),
               ],
             ),
@@ -352,9 +363,9 @@ class _AvailabilityCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Row(
         children: [
@@ -362,11 +373,15 @@ class _AvailabilityCard extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: p.inStock ? AppColors.primarySoft : AppColors.dangerSoft,
+              color: p.inStock
+                  ? context.colors.primarySoft
+                  : context.colors.dangerSoft,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
-              p.inStock ? Icons.inventory_2_rounded : Icons.remove_shopping_cart_rounded,
+              p.inStock
+                  ? Icons.inventory_2_rounded
+                  : Icons.remove_shopping_cart_rounded,
               size: 20,
               color: p.inStock ? AppColors.primary : AppColors.danger,
             ),
@@ -379,7 +394,8 @@ class _AvailabilityCard extends StatelessWidget {
                 AvailabilityPill(product: p),
                 const SizedBox(height: 3),
                 Text(detail,
-                    style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                    style:
+                        TextStyle(color: context.colors.muted, fontSize: 12.5)),
               ],
             ),
           ),
@@ -401,7 +417,7 @@ class _InfoRow extends StatelessWidget {
         decoration: BoxDecoration(
           border: last
               ? null
-              : const Border(bottom: BorderSide(color: AppColors.border)),
+              : Border(bottom: BorderSide(color: context.colors.border)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,7 +425,8 @@ class _InfoRow extends StatelessWidget {
             SizedBox(
               width: 110,
               child: Text(label,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 13.5)),
+                  style:
+                      TextStyle(color: context.colors.muted, fontSize: 13.5)),
             ),
             Expanded(
               child: Text(value,

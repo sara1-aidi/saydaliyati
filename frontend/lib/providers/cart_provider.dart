@@ -63,7 +63,9 @@ final cartSubtotalProvider = Provider<int>(
 
 final deliveryFeeProvider = Provider<int>((ref) {
   final subtotal = ref.watch(cartSubtotalProvider);
-  return (subtotal == 0 || subtotal >= kFreeDeliveryThreshold) ? 0 : kDeliveryFee;
+  return (subtotal == 0 || subtotal >= kFreeDeliveryThreshold)
+      ? 0
+      : kDeliveryFee;
 });
 
 final cartTotalProvider = Provider<int>(

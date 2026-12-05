@@ -18,9 +18,13 @@ class ApiProductRepository implements ProductRepository {
   Future<List<Product>> fetchProducts({String? search}) async {
     final data = await _api.get(
       '/products',
-      query: {if (search != null && search.trim().isNotEmpty) 'search': search.trim()},
+      query: {
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim()
+      },
     ) as List;
-    return data.map((j) => Product.fromJson(j as Map<String, dynamic>)).toList();
+    return data
+        .map((j) => Product.fromJson(j as Map<String, dynamic>))
+        .toList();
   }
 
   @override
@@ -31,7 +35,8 @@ class ApiProductRepository implements ProductRepository {
 
   @override
   Future<Product> updateProduct(Product product) async {
-    final data = await _api.put('/products/${product.id}', body: product.toJson());
+    final data =
+        await _api.put('/products/${product.id}', body: product.toJson());
     return Product.fromJson(data as Map<String, dynamic>);
   }
 
@@ -45,7 +50,8 @@ class ApiProductRepository implements ProductRepository {
 class MockProductRepository implements ProductRepository {
   final List<Product> _items = [...mockProducts];
 
-  Future<void> _latency() => Future<void>.delayed(const Duration(milliseconds: 400));
+  Future<void> _latency() =>
+      Future<void>.delayed(const Duration(milliseconds: 400));
 
   @override
   Future<List<Product>> fetchProducts({String? search}) async {

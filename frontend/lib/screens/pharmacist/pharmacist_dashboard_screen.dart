@@ -8,6 +8,8 @@ import '../../providers/auth_provider.dart';
 import '../../providers/product_providers.dart';
 import '../../widgets/circle_icon_button.dart';
 import '../../widgets/product_image.dart';
+import '../../widgets/user_avatar.dart';
+import '../client/profile_tab.dart';
 import 'product_form_screen.dart';
 
 class PharmacistDashboardScreen extends ConsumerWidget {
@@ -22,6 +24,20 @@ class PharmacistDashboardScreen extends ConsumerWidget {
     }
   }
 
+  void _openProfile(BuildContext context) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => Scaffold(
+        appBar: AppBar(
+          title: const Text('My profile',
+              style: TextStyle(fontWeight: FontWeight.w800)),
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+        ),
+        body: const SafeArea(child: ProfileTab()),
+      ),
+    ));
+  }
+
   Future<void> _delete(BuildContext context, WidgetRef ref, Product p) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -32,7 +48,8 @@ class PharmacistDashboardScreen extends ConsumerWidget {
         content: Text('"${p.name}" will be removed from the store.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.danger),
@@ -56,7 +73,7 @@ class PharmacistDashboardScreen extends ConsumerWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: error ? AppColors.danger : AppColors.ink,
+        backgroundColor: error ? AppColors.danger : context.colors.ink,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         content: Text(text),
@@ -82,7 +99,9 @@ class PharmacistDashboardScreen extends ConsumerWidget {
           color: AppColors.primary,
           onRefresh: () async {
             ref.invalidate(productsProvider);
-            await ref.read(productsProvider.future).catchError((_) => <Product>[]);
+            await ref
+                .read(productsProvider.future)
+                .catchError((_) => <Product>[]);
           },
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -115,11 +134,21 @@ class PharmacistDashboardScreen extends ConsumerWidget {
                             Text(user?.name ?? '',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    color: AppColors.muted, fontSize: 12.5)),
+                                style: TextStyle(
+                                    color: context.colors.muted,
+                                    fontSize: 12.5)),
                           ],
                         ),
                       ),
+                      Tooltip(
+                        message: 'My profile',
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => _openProfile(context),
+                          child: UserAvatar(user: user, radius: 21),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       CircleIconButton(
                         icon: Icons.logout_rounded,
                         onTap: () => ref.read(authProvider.notifier).logout(),
@@ -128,12 +157,13 @@ class PharmacistDashboardScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-              SliverToBoxAdapter(child: _Stats(products: products.value)),
+              SliverToBoxAdapter(child: _Stats(products: products.valueOrNull)),
               const SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(20, 22, 20, 12),
                   child: Text('Store inventory',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 ),
               ),
               products.when(
@@ -141,7 +171,8 @@ class PharmacistDashboardScreen extends ConsumerWidget {
                   child: Padding(
                     padding: EdgeInsets.only(top: 60),
                     child: Center(
-                        child: CircularProgressIndicator(color: AppColors.primary)),
+                        child: CircularProgressIndicator(
+                            color: AppColors.primary)),
                   ),
                 ),
                 error: (e, _) => SliverToBoxAdapter(
@@ -149,12 +180,15 @@ class PharmacistDashboardScreen extends ConsumerWidget {
                     padding: const EdgeInsets.all(32),
                     child: Column(
                       children: [
-                        const Icon(Icons.wifi_off_rounded,
-                            size: 40, color: AppColors.muted),
+                        Icon(Icons.wifi_off_rounded,
+                            size: 40, color: context.colors.muted),
                         const SizedBox(height: 12),
-                        Text(e is ApiException ? e.message : 'Could not load products.',
+                        Text(
+                            e is ApiException
+                                ? e.message
+                                : 'Could not load products.',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: AppColors.muted)),
+                            style: TextStyle(color: context.colors.muted)),
                         const SizedBox(height: 12),
                         OutlinedButton(
                           onPressed: () => ref.invalidate(productsProvider),
@@ -165,12 +199,12 @@ class PharmacistDashboardScreen extends ConsumerWidget {
                   ),
                 ),
                 data: (list) => list.isEmpty
-                    ? const SliverToBoxAdapter(
+                    ? SliverToBoxAdapter(
                         child: Padding(
-                          padding: EdgeInsets.all(40),
+                          padding: const EdgeInsets.all(40),
                           child: Center(
                             child: Text('No products yet. Tap "Add product".',
-                                style: TextStyle(color: AppColors.muted)),
+                                style: TextStyle(color: context.colors.muted)),
                           ),
                         ),
                       )
@@ -221,11 +255,15 @@ class _Stats extends StatelessWidget {
               children: [
                 Text('$value',
                     style: TextStyle(
-                        fontSize: 24, fontWeight: FontWeight.w800, color: color)),
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: color)),
                 const SizedBox(height: 2),
                 Text(label,
                     style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w600, color: color)),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: color)),
               ],
             ),
           ),
@@ -235,11 +273,13 @@ class _Stats extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
       child: Row(
         children: [
-          tile('Products', list.length, AppColors.primary, AppColors.primarySoft),
+          tile('Products', list.length, AppColors.primary,
+              context.colors.primarySoft),
           const SizedBox(width: 10),
-          tile('Low stock', low, AppColors.amber, AppColors.amberSoft),
+          tile('Low stock', low, AppColors.amber, context.colors.amberSoft),
           const SizedBox(width: 10),
-          tile('Out of stock', out, AppColors.danger, AppColors.dangerSoft),
+          tile(
+              'Out of stock', out, AppColors.danger, context.colors.dangerSoft),
         ],
       ),
     );
@@ -263,15 +303,15 @@ class _ProductRow extends StatelessWidget {
         ? AppColors.danger
         : (p.lowStock ? AppColors.amber : AppColors.primary);
     final Color stockBg = !p.inStock
-        ? AppColors.dangerSoft
-        : (p.lowStock ? AppColors.amberSoft : AppColors.primarySoft);
+        ? context.colors.dangerSoft
+        : (p.lowStock ? context.colors.amberSoft : context.colors.primarySoft);
 
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Column(
         children: [
@@ -281,7 +321,8 @@ class _ProductRow extends StatelessWidget {
               SizedBox(
                 width: 64,
                 height: 64,
-                child: ProductImage(product: p, height: 64, iconSize: 20, radius: 14),
+                child: ProductImage(
+                    product: p, height: 64, iconSize: 20, radius: 14),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -297,8 +338,10 @@ class _ProductRow extends StatelessWidget {
                     Text(p.description,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: AppColors.muted, fontSize: 12.5, height: 1.35)),
+                        style: TextStyle(
+                            color: context.colors.muted,
+                            fontSize: 12.5,
+                            height: 1.35)),
                   ],
                 ),
               ),
@@ -314,7 +357,8 @@ class _ProductRow extends StatelessWidget {
                       fontSize: 16)),
               const SizedBox(width: 10),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: stockBg,
                   borderRadius: BorderRadius.circular(10),
@@ -322,7 +366,9 @@ class _ProductRow extends StatelessWidget {
                 child: Text(
                   p.inStock ? 'Qty: ${p.quantity}' : 'Out of stock',
                   style: TextStyle(
-                      color: stockColor, fontWeight: FontWeight.w700, fontSize: 12),
+                      color: stockColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12),
                 ),
               ),
               const Spacer(),
@@ -332,7 +378,7 @@ class _ProductRow extends StatelessWidget {
                 label: const Text('Edit'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.border),
+                  side: BorderSide(color: context.colors.border),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
                   visualDensity: VisualDensity.compact,
@@ -344,7 +390,8 @@ class _ProductRow extends StatelessWidget {
                 tooltip: 'Delete',
                 icon: const Icon(Icons.delete_outline_rounded),
                 color: AppColors.danger,
-                style: IconButton.styleFrom(backgroundColor: AppColors.dangerSoft),
+                style: IconButton.styleFrom(
+                    backgroundColor: context.colors.dangerSoft),
               ),
             ],
           ),

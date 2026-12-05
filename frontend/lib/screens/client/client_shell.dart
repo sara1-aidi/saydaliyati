@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_theme.dart';
+import '../../l10n/app_strings.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/ui_providers.dart';
 import 'cart_screen.dart';
@@ -33,10 +34,11 @@ class ClientShell extends ConsumerWidget {
         onDestinationSelected: (i) =>
             ref.read(clientTabProvider.notifier).state = i,
         destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront_rounded, color: AppColors.primary),
-            label: 'Store',
+          NavigationDestination(
+            icon: const Icon(Icons.storefront_outlined),
+            selectedIcon:
+                const Icon(Icons.storefront_rounded, color: AppColors.primary),
+            label: context.l10n.navStore,
           ),
           NavigationDestination(
             icon: Badge(
@@ -47,19 +49,22 @@ class ClientShell extends ConsumerWidget {
             selectedIcon: Badge(
               isLabelVisible: cartCount > 0,
               label: Text('$cartCount'),
-              child: const Icon(Icons.shopping_bag_rounded, color: AppColors.primary),
+              child: const Icon(Icons.shopping_bag_rounded,
+                  color: AppColors.primary),
             ),
-            label: 'Cart',
+            label: context.l10n.navCart,
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long_rounded, color: AppColors.primary),
-            label: 'Orders',
+          NavigationDestination(
+            icon: const Icon(Icons.receipt_long_outlined),
+            selectedIcon: const Icon(Icons.receipt_long_rounded,
+                color: AppColors.primary),
+            label: context.l10n.navOrders,
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded, color: AppColors.primary),
-            label: 'Profile',
+          NavigationDestination(
+            icon: const Icon(Icons.person_outline_rounded),
+            selectedIcon:
+                const Icon(Icons.person_rounded, color: AppColors.primary),
+            label: context.l10n.navProfile,
           ),
         ],
       ),
@@ -77,12 +82,13 @@ class _ComingSoon extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: AppColors.border),
+            Icon(icon, size: 48, color: context.colors.border),
             const SizedBox(height: 12),
             Text(title,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            const Text('Coming soon', style: TextStyle(color: AppColors.muted)),
+            Text('Coming soon', style: TextStyle(color: context.colors.muted)),
           ],
         ),
       );

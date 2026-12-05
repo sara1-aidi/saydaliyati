@@ -19,14 +19,15 @@ class QuantityStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _StepButton(icon: Icons.remove_rounded, onTap: onDecrement, size: size),
+          _StepButton(
+              icon: Icons.remove_rounded, onTap: onDecrement, size: size),
           SizedBox(
             width: 34,
             child: Text(
@@ -43,7 +44,8 @@ class QuantityStepper extends StatelessWidget {
 }
 
 class _StepButton extends StatelessWidget {
-  const _StepButton({required this.icon, required this.onTap, required this.size});
+  const _StepButton(
+      {required this.icon, required this.onTap, required this.size});
   final IconData icon;
   final VoidCallback? onTap;
   final double size;
@@ -60,7 +62,7 @@ class _StepButton extends StatelessWidget {
         child: Icon(
           icon,
           size: 20,
-          color: enabled ? AppColors.primary : AppColors.border,
+          color: enabled ? AppColors.primary : context.colors.border,
         ),
       ),
     );

@@ -31,7 +31,8 @@ class AvailabilityPill extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           label,
-          style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w700),
+          style: TextStyle(
+              color: color, fontSize: 11.5, fontWeight: FontWeight.w700),
         ),
       ],
     );

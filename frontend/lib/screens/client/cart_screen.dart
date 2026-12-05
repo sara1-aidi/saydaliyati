@@ -30,20 +30,22 @@ class CartScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text('$count ${count == 1 ? 'item' : 'items'}',
-                      style: const TextStyle(color: AppColors.muted)),
+                      style: TextStyle(color: context.colors.muted)),
                 ),
               const Spacer(),
               if (items.isNotEmpty)
                 TextButton(
                   onPressed: () => _confirmClear(context, ref),
-                  style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                  style:
+                      TextButton.styleFrom(foregroundColor: AppColors.danger),
                   child: const Text('Clear all'),
                 ),
             ],
           ),
         ),
         if (items.isEmpty)
-          Expanded(child: _EmptyCart(
+          Expanded(
+              child: _EmptyCart(
             onBrowse: () => ref.read(clientTabProvider.notifier).state = 0,
           ))
         else ...[
@@ -102,7 +104,7 @@ class _DeliveryProgress extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.primarySoft,
+        color: context.colors.primarySoft,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -118,8 +120,8 @@ class _DeliveryProgress extends ConsumerWidget {
                   unlocked
                       ? 'Your order qualifies for free delivery'
                       : 'Add ${formatDA(missing)} more for free delivery',
-                  style: const TextStyle(
-                      color: AppColors.primaryDark,
+                  style: TextStyle(
+                      color: context.colors.onPrimarySoft,
                       fontWeight: FontWeight.w700,
                       fontSize: 13.5),
                 ),
@@ -133,7 +135,7 @@ class _DeliveryProgress extends ConsumerWidget {
               child: LinearProgressIndicator(
                 value: (subtotal / kFreeDeliveryThreshold).clamp(0.0, 1.0),
                 minHeight: 7,
-                backgroundColor: Colors.white,
+                backgroundColor: context.colors.surface,
                 color: AppColors.primary,
               ),
             ),
@@ -162,7 +164,7 @@ class _CartItemTile extends ConsumerWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 24),
         decoration: BoxDecoration(
-          color: AppColors.dangerSoft,
+          color: context.colors.dangerSoft,
           borderRadius: BorderRadius.circular(20),
         ),
         child: const Icon(Icons.delete_rounded, color: AppColors.danger),
@@ -170,9 +172,9 @@ class _CartItemTile extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.colors.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: context.colors.border),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -180,7 +182,8 @@ class _CartItemTile extends ConsumerWidget {
             SizedBox(
               width: 76,
               height: 76,
-              child: ProductImage(product: p, height: 76, iconSize: 24, radius: 14),
+              child: ProductImage(
+                  product: p, height: 76, iconSize: 24, radius: 14),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -196,16 +199,18 @@ class _CartItemTile extends ConsumerWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                              fontWeight: FontWeight.w700, fontSize: 14, height: 1.25),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                              height: 1.25),
                         ),
                       ),
                       InkWell(
                         onTap: () => notifier.remove(p.id),
                         borderRadius: BorderRadius.circular(8),
-                        child: const Padding(
-                          padding: EdgeInsets.all(2),
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
                           child: Icon(Icons.delete_outline_rounded,
-                              size: 20, color: AppColors.muted),
+                              size: 20, color: context.colors.muted),
                         ),
                       ),
                     ],
@@ -215,7 +220,7 @@ class _CartItemTile extends ConsumerWidget {
                     '${p.form} · ${formatDA(p.price)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                    style: TextStyle(color: context.colors.muted, fontSize: 12),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -223,9 +228,11 @@ class _CartItemTile extends ConsumerWidget {
                       QuantityStepper(
                         size: 34,
                         value: item.quantity,
-                        onDecrement:
-                            item.quantity > 1 ? () => notifier.decrement(p.id) : null,
-                        onIncrement: atMax ? null : () => notifier.increment(p.id),
+                        onDecrement: item.quantity > 1
+                            ? () => notifier.decrement(p.id)
+                            : null,
+                        onIncrement:
+                            atMax ? null : () => notifier.increment(p.id),
                       ),
                       const Spacer(),
                       Text(
@@ -242,7 +249,8 @@ class _CartItemTile extends ConsumerWidget {
                     const Padding(
                       padding: EdgeInsets.only(top: 6),
                       child: Text('Maximum available quantity',
-                          style: TextStyle(color: AppColors.amber, fontSize: 11.5)),
+                          style: TextStyle(
+                              color: AppColors.amber, fontSize: 11.5)),
                     ),
                 ],
               ),
@@ -265,10 +273,10 @@ class _OrderSummary extends ConsumerWidget {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: context.colors.surface,
         boxShadow: AppShadows.bar,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -280,21 +288,23 @@ class _OrderSummary extends ConsumerWidget {
             value: delivery == 0 ? 'Free' : formatDA(delivery),
             valueColor: delivery == 0 ? AppColors.primary : null,
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 10),
-            child: Divider(height: 1, color: AppColors.border),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Divider(height: 1, color: context.colors.border),
           ),
           _SummaryRow(label: 'Total', value: formatDA(total), emphasized: true),
           const SizedBox(height: 4),
-          const Align(
+          Align(
             alignment: Alignment.centerLeft,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.payments_outlined, size: 15, color: AppColors.muted),
-                SizedBox(width: 6),
+                Icon(Icons.payments_outlined,
+                    size: 15, color: context.colors.muted),
+                const SizedBox(width: 6),
                 Text('Payment in cash on delivery',
-                    style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                    style:
+                        TextStyle(color: context.colors.muted, fontSize: 12)),
               ],
             ),
           ),
@@ -308,7 +318,8 @@ class _OrderSummary extends ConsumerWidget {
     );
   }
 
-  Future<void> _placeOrder(BuildContext context, WidgetRef ref, int total) async {
+  Future<void> _placeOrder(
+      BuildContext context, WidgetRef ref, int total) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -339,14 +350,17 @@ class _OrderSummary extends ConsumerWidget {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.ink,
+          backgroundColor: context.colors.ink,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          content: const Row(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          content: Row(
             children: [
-              Icon(Icons.check_circle_rounded, color: Color(0xFF7FE0C3), size: 20),
-              SizedBox(width: 10),
-              Expanded(child: Text('Order placed. We will prepare it right away.')),
+              Icon(Icons.check_circle_rounded,
+                  color: context.colors.snackAccent, size: 20),
+              const SizedBox(width: 10),
+              const Expanded(
+                  child: Text('Order placed. We will prepare it right away.')),
             ],
           ),
         ),
@@ -373,13 +387,13 @@ class _SummaryRow extends StatelessWidget {
       children: [
         Text(label,
             style: TextStyle(
-              color: emphasized ? AppColors.ink : AppColors.muted,
+              color: emphasized ? context.colors.ink : context.colors.muted,
               fontWeight: emphasized ? FontWeight.w800 : FontWeight.w500,
               fontSize: emphasized ? 16 : 14,
             )),
         Text(value,
             style: TextStyle(
-              color: valueColor ?? AppColors.ink,
+              color: valueColor ?? context.colors.ink,
               fontWeight: emphasized ? FontWeight.w800 : FontWeight.w700,
               fontSize: emphasized ? 20 : 14,
             )),
@@ -403,8 +417,8 @@ class _EmptyCart extends StatelessWidget {
             Container(
               width: 92,
               height: 92,
-              decoration: const BoxDecoration(
-                color: AppColors.primarySoft,
+              decoration: BoxDecoration(
+                color: context.colors.primarySoft,
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.shopping_bag_outlined,
@@ -414,16 +428,15 @@ class _EmptyCart extends StatelessWidget {
             const Text('Your cart is empty',
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Add medicines and health products from the store to get started.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted, height: 1.45),
+              style: TextStyle(color: context.colors.muted, height: 1.45),
             ),
             const SizedBox(height: 22),
             FilledButton(
               onPressed: onBrowse,
-              style: FilledButton.styleFrom(
-                  minimumSize: const Size(200, 50)),
+              style: FilledButton.styleFrom(minimumSize: const Size(200, 50)),
               child: const Text('Browse the store'),
             ),
           ],

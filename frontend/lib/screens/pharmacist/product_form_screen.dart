@@ -49,7 +49,15 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _brand, _form, _description, _price, _oldPrice, _quantity]) {
+    for (final c in [
+      _name,
+      _brand,
+      _form,
+      _description,
+      _price,
+      _oldPrice,
+      _quantity
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -103,7 +111,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       appBar: AppBar(
         title: Text(_isEdit ? 'Edit product' : 'New product',
             style: const TextStyle(fontWeight: FontWeight.w800)),
-        backgroundColor: AppColors.background,
+        backgroundColor: context.colors.background,
         surfaceTintColor: Colors.transparent,
       ),
       body: SafeArea(
@@ -122,10 +130,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   controller: _name,
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.next,
-                  decoration: appInputDecoration('Product name',
+                  decoration: appInputDecoration(context, 'Product name',
                       icon: Icons.medication_rounded),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Enter the product name' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Enter the product name'
+                      : null,
                 ),
                 const SizedBox(height: 14),
                 Row(
@@ -134,7 +143,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                       child: TextFormField(
                         controller: _brand,
                         textInputAction: TextInputAction.next,
-                        decoration: appInputDecoration('Laboratory / brand'),
+                        decoration:
+                            appInputDecoration(context, 'Laboratory / brand'),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -142,7 +152,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                       child: TextFormField(
                         controller: _form,
                         textInputAction: TextInputAction.next,
-                        decoration: appInputDecoration('Presentation',
+                        decoration: appInputDecoration(context, 'Presentation',
                             hint: 'Box of 20 tablets'),
                       ),
                     ),
@@ -150,9 +160,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<ProductCategory>(
-                  value: _category,
+                  initialValue: _category,
                   isExpanded: true,
-                  decoration: appInputDecoration('Category'),
+                  decoration: appInputDecoration(context, 'Category'),
                   items: [
                     for (final c in ProductCategory.values)
                       DropdownMenuItem(
@@ -174,7 +184,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   maxLines: 4,
                   minLines: 3,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: appInputDecoration('Description'),
+                  decoration: appInputDecoration(context, 'Description'),
                   validator: (v) => (v == null || v.trim().isEmpty)
                       ? 'Enter a short description'
                       : null,
@@ -187,9 +197,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                       child: TextFormField(
                         controller: _price,
                         keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly
+                        ],
                         textInputAction: TextInputAction.next,
-                        decoration: appInputDecoration('Price', suffixText: 'DA'),
+                        decoration: appInputDecoration(context, 'Price',
+                            suffixText: 'DA'),
                         validator: (v) => _requiredNumber(v, 'the price'),
                       ),
                     ),
@@ -198,9 +211,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                       child: TextFormField(
                         controller: _quantity,
                         keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly
+                        ],
                         textInputAction: TextInputAction.next,
-                        decoration: appInputDecoration('Quantity in stock'),
+                        decoration:
+                            appInputDecoration(context, 'Quantity in stock'),
                         validator: (v) => _requiredNumber(v, 'the quantity'),
                       ),
                     ),
@@ -211,28 +227,33 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   controller: _oldPrice,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: appInputDecoration('Old price (optional, shows a discount)',
+                  decoration: appInputDecoration(
+                      context, 'Old price (optional, shows a discount)',
                       suffixText: 'DA'),
                   validator: (v) {
                     if (v == null || v.isEmpty) return null;
                     final old = int.tryParse(v) ?? 0;
                     final price = int.tryParse(_price.text) ?? 0;
-                    return old <= price ? 'Must be higher than the price' : null;
+                    return old <= price
+                        ? 'Must be higher than the price'
+                        : null;
                   },
                 ),
                 const SizedBox(height: 10),
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
+                Material(
+                  color: context.colors.surface,
+                  shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
+                    side: BorderSide(color: context.colors.border),
                   ),
+                  clipBehavior: Clip.antiAlias,
                   child: SwitchListTile(
                     value: _requiresPrescription,
                     onChanged: (v) => setState(() => _requiresPrescription = v),
-                    activeColor: AppColors.primary,
+                    activeThumbColor: AppColors.primary,
                     title: const Text('Prescription required',
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+                        style: TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 14.5)),
                     subtitle: const Text('Shows an Rx badge to clients',
                         style: TextStyle(fontSize: 12.5)),
                   ),

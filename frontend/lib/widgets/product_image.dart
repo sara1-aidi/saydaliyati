@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/product.dart';
 
+/// Pastel background of a category; a darker version in dark mode.
+Color categoryTint(BuildContext context, ProductCategory c) => context.isDark
+    ? Color.alphaBlend(c.color.withValues(alpha: 0.22), context.colors.surface)
+    : c.tint;
+
 /// Placeholder "packshot" drawn from the product category.
 /// Swap for Image.network(product.imageUrl) once the API returns images.
 class ProductImage extends StatelessWidget {
@@ -28,7 +33,7 @@ class ProductImage extends StatelessWidget {
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: c.tint,
+        color: categoryTint(context, c),
         borderRadius: BorderRadius.circular(radius),
       ),
       child: Stack(
@@ -60,8 +65,8 @@ class ProductImage extends StatelessWidget {
           ),
           Container(
             padding: EdgeInsets.all(iconSize * 0.36),
-            decoration: const BoxDecoration(
-              color: Colors.white,
+            decoration: BoxDecoration(
+              color: context.colors.surface,
               shape: BoxShape.circle,
               boxShadow: AppShadows.soft,
             ),

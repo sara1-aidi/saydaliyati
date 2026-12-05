@@ -75,10 +75,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Text('Create your account',
-                        style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                        style: TextStyle(
+                            fontSize: 26, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 4),
-                    const Text('Order medicines and health products in a few taps.',
-                        style: TextStyle(color: AppColors.muted)),
+                    Text('Order medicines and health products in a few taps.',
+                        style: TextStyle(color: context.colors.muted)),
                     const SizedBox(height: 24),
                     if (_error != null) ...[
                       ErrorBanner(_error!),
@@ -88,7 +89,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       controller: _name,
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
-                      decoration: appInputDecoration('Full name',
+                      decoration: appInputDecoration(context, 'Full name',
                           icon: Icons.person_outline_rounded),
                       validator: (v) => (v == null || v.trim().length < 2)
                           ? 'Enter your full name'
@@ -99,12 +100,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
-                      decoration: appInputDecoration('Email',
+                      decoration: appInputDecoration(context, 'Email',
                           icon: Icons.mail_outline_rounded),
                       validator: (v) {
                         final value = v?.trim() ?? '';
                         if (value.isEmpty) return 'Enter your email';
-                        if (!_emailRegex.hasMatch(value)) return 'Enter a valid email';
+                        if (!_emailRegex.hasMatch(value)) {
+                          return 'Enter a valid email';
+                        }
                         return null;
                       },
                     ),
@@ -114,6 +117,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       obscureText: _hidePassword,
                       textInputAction: TextInputAction.next,
                       decoration: appInputDecoration(
+                        context,
                         'Password',
                         icon: Icons.lock_outline_rounded,
                         suffix: IconButton(
@@ -136,7 +140,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       obscureText: _hidePassword,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _submit(),
-                      decoration: appInputDecoration('Confirm password',
+                      decoration: appInputDecoration(
+                          context, 'Confirm password',
                           icon: Icons.lock_outline_rounded),
                       validator: (v) =>
                           v != _password.text ? 'Passwords do not match' : null,

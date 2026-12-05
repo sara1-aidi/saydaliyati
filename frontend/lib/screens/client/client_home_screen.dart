@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api_client.dart';
 import '../../core/app_theme.dart';
 import '../../core/format.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/product.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/product_providers.dart';
+import '../../providers/search_history_provider.dart';
 import '../../widgets/circle_icon_button.dart';
 import '../../widgets/product_card.dart';
+import '../../widgets/recent_searches.dart';
 
 const _gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
   maxCrossAxisExtent: 230,
@@ -26,11 +29,36 @@ class ClientHomeScreen extends ConsumerStatefulWidget {
 
 class _ClientHomeScreenState extends ConsumerState<ClientHomeScreen> {
   final _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _searchFocus.addListener(_onFocusChange);
+  }
 
   @override
   void dispose() {
+    _searchFocus.removeListener(_onFocusChange);
+    _searchFocus.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// The search filters while typing, so a term is saved to the history
+  /// when the user is done: search key pressed or the field left.
+  void _onFocusChange() {
+    if (!_searchFocus.hasFocus) _saveSearch(_searchController.text);
+    setState(() {}); // show / hide the recent searches
+  }
+
+  void _saveSearch(String term) =>
+      ref.read(searchHistoryProvider(SearchKind.products).notifier).add(term);
+
+  void _useRecentSearch(String term) {
+    _searchController.text = term;
+    ref.read(searchQueryProvider.notifier).state = term;
+    _searchFocus.unfocus(); // also moves the term to the top of the history
   }
 
   void _clearFilters() {
@@ -56,12 +84,16 @@ class _ClientHomeScreenState extends ConsumerState<ClientHomeScreen> {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: TextField(
               controller: _searchController,
+              focusNode: _searchFocus,
               textInputAction: TextInputAction.search,
-              onChanged: (v) => ref.read(searchQueryProvider.notifier).state = v,
+              onSubmitted: _saveSearch,
+              onChanged: (v) =>
+                  ref.read(searchQueryProvider.notifier).state = v,
               decoration: InputDecoration(
-                hintText: 'Search a medicine or a brand',
-                hintStyle: const TextStyle(color: AppColors.muted, fontSize: 14),
-                prefixIcon: const Icon(Icons.search_rounded, color: AppColors.muted),
+                hintText: context.l10n.searchHint,
+                hintStyle: TextStyle(color: context.colors.muted, fontSize: 14),
+                prefixIcon:
+                    Icon(Icons.search_rounded, color: context.colors.muted),
                 suffixIcon: query.isEmpty
                     ? null
                     : IconButton(
@@ -72,15 +104,23 @@ class _ClientHomeScreenState extends ConsumerState<ClientHomeScreen> {
                         },
                       ),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: context.colors.surface,
                 contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                border: _border(AppColors.border),
-                enabledBorder: _border(AppColors.border),
+                border: _border(context.colors.border),
+                enabledBorder: _border(context.colors.border),
                 focusedBorder: _border(AppColors.primary, width: 1.6),
               ),
             ),
           ),
         ),
+        if (_searchFocus.hasFocus && query.isEmpty)
+          SliverToBoxAdapter(
+            child: RecentSearches(
+              kind: SearchKind.products,
+              onSelect: _useRecentSearch,
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+            ),
+          ),
         if (!isFiltering) const SliverToBoxAdapter(child: _PromoBanner()),
         const SliverToBoxAdapter(child: _CategoryChips()),
         SliverToBoxAdapter(
@@ -90,14 +130,17 @@ class _ClientHomeScreenState extends ConsumerState<ClientHomeScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    isFiltering ? 'Results' : 'Popular products',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    isFiltering
+                        ? context.l10n.results
+                        : context.l10n.popularProducts,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w800),
                   ),
                 ),
                 if (count != null)
                   Text(
-                    '$count ${count == 1 ? 'item' : 'items'}',
-                    style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                    context.l10n.itemCount(count),
+                    style: TextStyle(color: context.colors.muted, fontSize: 13),
                   ),
               ],
             ),
@@ -130,7 +173,8 @@ class _ClientHomeScreenState extends ConsumerState<ClientHomeScreen> {
                   child: _MessageState(
                     icon: Icons.search_off_rounded,
                     title: 'No medicine found',
-                    message: 'Try another name, or browse a different category.',
+                    message:
+                        'Try another name, or browse a different category.',
                     actionLabel: 'Clear filters',
                     onAction: _clearFilters,
                   ),
@@ -200,12 +244,16 @@ class _Header extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 22),
-          Text(firstName.isEmpty ? 'Hello' : 'Hello, $firstName',
-              style: const TextStyle(color: AppColors.muted, fontSize: 14)),
+          Text(
+              firstName.isEmpty
+                  ? context.l10n.hello
+                  : context.l10n.helloName(firstName),
+              style: TextStyle(color: context.colors.muted, fontSize: 14)),
           const SizedBox(height: 2),
-          const Text(
-            'What do you need today?',
-            style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, height: 1.2),
+          Text(
+            context.l10n.homeQuestion,
+            style: const TextStyle(
+                fontSize: 25, fontWeight: FontWeight.w800, height: 1.2),
           ),
         ],
       ),
@@ -315,9 +363,10 @@ class _CategoryChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.primary : Colors.white,
+      color: selected ? AppColors.primary : context.colors.surface,
       shape: StadiumBorder(
-        side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
+        side: BorderSide(
+            color: selected ? AppColors.primary : context.colors.border),
       ),
       child: InkWell(
         customBorder: const StadiumBorder(),
@@ -326,14 +375,15 @@ class _CategoryChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: selected ? Colors.white : AppColors.primary),
+              Icon(icon,
+                  size: 18, color: selected ? Colors.white : AppColors.primary),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: selected ? Colors.white : AppColors.ink,
+                  color: selected ? Colors.white : context.colors.ink,
                 ),
               ),
             ],
@@ -353,16 +403,16 @@ class _SkeletonCard extends StatelessWidget {
           width: w,
           height: h,
           decoration: BoxDecoration(
-            color: AppColors.border,
+            color: context.colors.border,
             borderRadius: BorderRadius.circular(6),
           ),
         );
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -370,7 +420,7 @@ class _SkeletonCard extends StatelessWidget {
           Container(
             height: 118,
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: context.colors.background,
               borderRadius: BorderRadius.circular(16),
             ),
           ),
@@ -417,26 +467,28 @@ class _MessageState extends StatelessWidget {
           Container(
             width: 72,
             height: 72,
-            decoration: const BoxDecoration(
-              color: AppColors.primarySoft,
+            decoration: BoxDecoration(
+              color: context.colors.primarySoft,
               shape: BoxShape.circle,
             ),
             child: Icon(icon, size: 32, color: AppColors.primary),
           ),
           const SizedBox(height: 16),
           Text(title,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              style:
+                  const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           Text(message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.muted, height: 1.4)),
+              style: TextStyle(color: context.colors.muted, height: 1.4)),
           const SizedBox(height: 18),
           OutlinedButton(
             onPressed: onAction,
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.primary,
               side: const BorderSide(color: AppColors.primary),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
             child: Text(actionLabel),

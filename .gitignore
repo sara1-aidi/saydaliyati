@@ -24,3 +24,5 @@ frontend/android/local.properties
 .idea/
 .DS_Store
 Thumbs.db
+
+backend/uploads/

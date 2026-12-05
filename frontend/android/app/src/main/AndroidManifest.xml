@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- API, map tiles and address search (debug builds add it, release builds need it here). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- "Use my location" on the delivery-address map. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:label="saydaliyati"
         android:name="${applicationName}"

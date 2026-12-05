@@ -66,10 +66,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const Center(child: BrandMark()),
                     const SizedBox(height: 28),
                     const Text('Welcome back',
-                        style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                        style: TextStyle(
+                            fontSize: 26, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 4),
-                    const Text('Sign in to order your medicines.',
-                        style: TextStyle(color: AppColors.muted)),
+                    Text('Sign in to order your medicines.',
+                        style: TextStyle(color: context.colors.muted)),
                     const SizedBox(height: 24),
                     if (_error != null) ...[
                       ErrorBanner(_error!),
@@ -80,12 +81,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.email],
-                      decoration: appInputDecoration('Email',
+                      decoration: appInputDecoration(context, 'Email',
                           icon: Icons.mail_outline_rounded),
                       validator: (v) {
                         final value = v?.trim() ?? '';
                         if (value.isEmpty) return 'Enter your email';
-                        if (!_emailRegex.hasMatch(value)) return 'Enter a valid email';
+                        if (!_emailRegex.hasMatch(value)) {
+                          return 'Enter a valid email';
+                        }
                         return null;
                       },
                     ),
@@ -97,6 +100,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       onFieldSubmitted: (_) => _submit(),
                       autofillHints: const [AutofillHints.password],
                       decoration: appInputDecoration(
+                        context,
                         'Password',
                         icon: Icons.lock_outline_rounded,
                         suffix: IconButton(
@@ -107,8 +111,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               setState(() => _hidePassword = !_hidePassword),
                         ),
                       ),
-                      validator: (v) =>
-                          (v == null || v.isEmpty) ? 'Enter your password' : null,
+                      validator: (v) => (v == null || v.isEmpty)
+                          ? 'Enter your password'
+                          : null,
                     ),
                     const SizedBox(height: 22),
                     FilledButton(
@@ -123,14 +128,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           : const Text('Sign in'),
                     ),
                     const SizedBox(height: 14),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    // Wrap: goes to two lines with large text instead of overflowing.
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Text("Don't have an account?",
-                            style: TextStyle(color: AppColors.muted)),
+                        Text("Don't have an account?",
+                            style: TextStyle(color: context.colors.muted)),
                         TextButton(
                           onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                            MaterialPageRoute(
+                                builder: (_) => const RegisterScreen()),
                           ),
                           child: const Text('Create one',
                               style: TextStyle(fontWeight: FontWeight.w700)),

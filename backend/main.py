@@ -3,23 +3,28 @@
 Run:  uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 Docs: http://localhost:8000/docs   (interactive, handy to test every route)
 """
+import secrets
 import sqlite3
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import (Depends, FastAPI, File, Header, HTTPException, Query,
+                     Request, UploadFile)
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from db import get_conn, init_db
+from db import AVATARS_DIR, UPLOADS_DIR, get_conn, init_db
 from security import (DUMMY_HASH, hash_password, hash_token, new_token,
                       verify_password)
 
 SESSION_HOURS = 12
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+PHONE_PATTERN = r"^[0-9+()\-\s]*$"
+MAX_AVATAR_BYTES = 2 * 1024 * 1024  # 2 MB
 
 Category = Literal[
     "painFever", "coldFlu", "digestive", "vitamins", "antibiotics",
@@ -46,6 +51,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Profile pictures are served as plain files: GET /uploads/avatars/<name>.jpg
+UPLOADS_DIR.mkdir(exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
+
 
 @app.exception_handler(RequestValidationError)
 async def validation_handler(request: Request, exc: RequestValidationError):
@@ -66,6 +75,23 @@ class RegisterIn(BaseModel):
 class LoginIn(BaseModel):
     email: str = Field(max_length=120)
     password: str = Field(max_length=64)
+
+
+class ProfileIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    email: str = Field(pattern=EMAIL_PATTERN, max_length=120)
+    phone: str = Field(default="", pattern=PHONE_PATTERN, max_length=20)
+
+
+class PasswordIn(BaseModel):
+    current_password: str = Field(max_length=64)
+    new_password: str = Field(min_length=6, max_length=64)
+
+
+class AddressIn(BaseModel):
+    address: str = Field(min_length=3, max_length=250)
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
 
 
 class ProductIn(BaseModel):
@@ -91,9 +117,39 @@ def product_out(r: sqlite3.Row) -> dict:
     }
 
 
+def user_out(user: sqlite3.Row) -> dict:
+    avatar = user["avatar_path"]
+    return {
+        "id": user["id"], "name": user["name"], "email": user["email"],
+        "role": user["role"], "phone": user["phone"], "address": user["address"],
+        "latitude": user["latitude"], "longitude": user["longitude"],
+        # Relative URL: the app adds its own server address in front.
+        "avatar_url": f"/uploads/avatars/{avatar}" if avatar else None,
+    }
+
+
 def auth_out(user: sqlite3.Row, token: str) -> dict:
-    return {"id": user["id"], "name": user["name"], "email": user["email"],
-            "role": user["role"], "token": token}
+    return {**user_out(user), "token": token}
+
+
+def load_user(conn: sqlite3.Connection, user_id: int) -> sqlite3.Row:
+    return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+
+
+def image_extension(data: bytes) -> Optional[str]:
+    """Trust the file's first bytes, not its name or the Content-Type header."""
+    if data.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+def delete_avatar_file(filename: Optional[str]) -> None:
+    if filename:
+        (AVATARS_DIR / filename).unlink(missing_ok=True)
 
 
 def create_session(conn: sqlite3.Connection, user_id: int) -> str:
@@ -120,7 +176,7 @@ def current_user(
         raise HTTPException(401, "Authentication required.")
     token = authorization[7:].strip()
     row = conn.execute(
-        """SELECT u.id, u.name, u.email, u.role, s.id AS session_id, s.expires_at
+        """SELECT u.*, s.id AS session_id, s.expires_at
            FROM login_sessions s JOIN users u ON u.id = s.user_id
            WHERE s.token_hash = ?""",
         (hash_token(token),),
@@ -182,6 +238,87 @@ def logout(user: sqlite3.Row = Depends(current_user),
            conn: sqlite3.Connection = Depends(get_conn)):
     conn.execute("DELETE FROM login_sessions WHERE id = ?", (user["session_id"],))
     conn.commit()
+
+
+# ----------------------------------------------------------- my profile
+@app.get("/users/me")
+def get_profile(user: sqlite3.Row = Depends(current_user)):
+    return user_out(user)
+
+
+@app.put("/users/me")
+def update_profile(data: ProfileIn, user: sqlite3.Row = Depends(current_user),
+                   conn: sqlite3.Connection = Depends(get_conn)):
+    name = data.name.strip()
+    email = data.email.strip().lower()
+    if len(name) < 2:
+        raise HTTPException(422, "name: Please enter your full name.")
+    taken = conn.execute(
+        "SELECT 1 FROM users WHERE email = ? AND id != ?", (email, user["id"])
+    ).fetchone()
+    if taken:
+        raise HTTPException(409, "An account with this email already exists.")
+    conn.execute(
+        "UPDATE users SET name = ?, email = ?, phone = ? WHERE id = ?",
+        (name, email, data.phone.strip(), user["id"]),
+    )
+    conn.commit()
+    return user_out(load_user(conn, user["id"]))
+
+
+@app.put("/users/me/password", status_code=204)
+def change_password(data: PasswordIn, user: sqlite3.Row = Depends(current_user),
+                    conn: sqlite3.Connection = Depends(get_conn)):
+    if not verify_password(data.current_password, user["password_hash"]):
+        raise HTTPException(400, "Your current password is incorrect.")
+    if data.current_password == data.new_password:
+        raise HTTPException(400, "The new password must be different from the current one.")
+    conn.execute("UPDATE users SET password_hash = ? WHERE id = ?",
+                 (hash_password(data.new_password), user["id"]))
+    # Sign out every OTHER device: someone who knew the old password loses access.
+    conn.execute("DELETE FROM login_sessions WHERE user_id = ? AND id != ?",
+                 (user["id"], user["session_id"]))
+    conn.commit()
+
+
+@app.put("/users/me/address")
+def update_address(data: AddressIn, user: sqlite3.Row = Depends(current_user),
+                   conn: sqlite3.Connection = Depends(get_conn)):
+    conn.execute(
+        "UPDATE users SET address = ?, latitude = ?, longitude = ? WHERE id = ?",
+        (data.address.strip(), data.latitude, data.longitude, user["id"]),
+    )
+    conn.commit()
+    return user_out(load_user(conn, user["id"]))
+
+
+@app.post("/users/me/avatar")
+async def upload_avatar(file: UploadFile = File(...),
+                        user: sqlite3.Row = Depends(current_user),
+                        conn: sqlite3.Connection = Depends(get_conn)):
+    data = await file.read(MAX_AVATAR_BYTES + 1)
+    if len(data) > MAX_AVATAR_BYTES:
+        raise HTTPException(413, "The picture is too large (2 MB maximum).")
+    ext = image_extension(data)
+    if ext is None:
+        raise HTTPException(415, "Please choose a JPEG, PNG or WebP picture.")
+    # Random name: never reuses the uploaded file name, and changes on every
+    # upload so the app does not show an old cached picture.
+    filename = f"{user['id']}_{secrets.token_hex(8)}.{ext}"
+    (AVATARS_DIR / filename).write_bytes(data)
+    conn.execute("UPDATE users SET avatar_path = ? WHERE id = ?", (filename, user["id"]))
+    conn.commit()
+    delete_avatar_file(user["avatar_path"])
+    return user_out(load_user(conn, user["id"]))
+
+
+@app.delete("/users/me/avatar")
+def delete_avatar(user: sqlite3.Row = Depends(current_user),
+                  conn: sqlite3.Connection = Depends(get_conn)):
+    conn.execute("UPDATE users SET avatar_path = NULL WHERE id = ?", (user["id"],))
+    conn.commit()
+    delete_avatar_file(user["avatar_path"])
+    return user_out(load_user(conn, user["id"]))
 
 
 # ---------------------------------------------------------------- products

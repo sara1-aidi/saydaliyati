@@ -12,13 +12,14 @@ void showAddedToCart(BuildContext context, WidgetRef ref, Product product) {
     ..showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.ink,
+        backgroundColor: context.colors.ink,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         duration: const Duration(seconds: 3),
         content: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: Color(0xFF7FE0C3), size: 20),
+            Icon(Icons.check_circle_rounded,
+                color: context.colors.snackAccent, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -31,7 +32,7 @@ void showAddedToCart(BuildContext context, WidgetRef ref, Product product) {
         ),
         action: SnackBarAction(
           label: 'View cart',
-          textColor: const Color(0xFF7FE0C3),
+          textColor: context.colors.snackAccent,
           onPressed: () {
             navigator.popUntil((route) => route.isFirst);
             ref.read(clientTabProvider.notifier).state = 1;

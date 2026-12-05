@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 
 InputDecoration appInputDecoration(
+  BuildContext context,
   String label, {
   IconData? icon,
   Widget? suffix,
@@ -16,14 +17,15 @@ InputDecoration appInputDecoration(
     labelText: label,
     hintText: hint,
     suffixText: suffixText,
-    prefixIcon: icon == null ? null : Icon(icon, size: 20, color: AppColors.muted),
+    prefixIcon:
+        icon == null ? null : Icon(icon, size: 20, color: context.colors.muted),
     suffixIcon: suffix,
     filled: true,
-    fillColor: Colors.white,
-    labelStyle: const TextStyle(color: AppColors.muted),
+    fillColor: context.colors.surface,
+    labelStyle: TextStyle(color: context.colors.muted),
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-    border: border(AppColors.border),
-    enabledBorder: border(AppColors.border),
+    border: border(context.colors.border),
+    enabledBorder: border(context.colors.border),
     focusedBorder: border(AppColors.primary, 1.6),
     errorBorder: border(AppColors.danger),
     focusedErrorBorder: border(AppColors.danger, 1.6),
@@ -40,13 +42,14 @@ class ErrorBanner extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.dangerSoft,
+          color: context.colors.dangerSoft,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.error_outline_rounded, color: AppColors.danger, size: 20),
+            const Icon(Icons.error_outline_rounded,
+                color: AppColors.danger, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Text(message,
@@ -88,3 +91,25 @@ class BrandMark extends StatelessWidget {
         ],
       );
 }
+
+/// Floating snack bar used for short confirmations and errors.
+void showAppSnackBar(BuildContext context, String text, {bool error = false}) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: error ? AppColors.danger : context.colors.ink,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      content: Text(text),
+    ));
+}
+
+/// White button content: a spinner while [loading], otherwise [label].
+Widget buttonChild(bool loading, String label) => loading
+    ? const SizedBox(
+        width: 22,
+        height: 22,
+        child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+      )
+    : Text(label);
