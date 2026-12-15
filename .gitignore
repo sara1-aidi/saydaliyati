@@ -26,3 +26,7 @@ frontend/android/local.properties
 Thumbs.db
 
 backend/uploads/
+certs/key.pem
+
+# TLS certs / private keys
+backend/certs/

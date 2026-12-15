@@ -7,6 +7,8 @@ import '../../providers/cart_provider.dart';
 import '../../providers/ui_providers.dart';
 import '../../widgets/product_image.dart';
 import '../../widgets/quantity_stepper.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/orders_provider.dart';
 
 class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
@@ -323,48 +325,119 @@ class _OrderSummary extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Confirm your order',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: const Text(
+          'Confirm your order',
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 18,
+          ),
+        ),
         content: Text(
-            'You will pay ${formatDA(total)} in cash when your order is delivered.'),
+          'You will pay ${formatDA(total)} in cash when your order is delivered.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 42)),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 42),
+            ),
             child: const Text('Confirm'),
           ),
         ],
       ),
     );
+
     if (ok != true || !context.mounted) return;
 
-    // TODO (Exercise 4): POST the cart items to your REST API here,
-    // and only clear the cart once the server confirms the order.
-    ref.read(cartProvider.notifier).clear();
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: context.colors.ink,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          content: Row(
-            children: [
-              Icon(Icons.check_circle_rounded,
-                  color: context.colors.snackAccent, size: 20),
-              const SizedBox(width: 10),
-              const Expanded(
-                  child: Text('Order placed. We will prepare it right away.')),
-            ],
-          ),
-        ),
+    // Get the current cart.
+    final cartItems = ref.read(cartProvider);
+
+    if (cartItems.isEmpty) return;
+
+    try {
+      // Convert cart items into the format expected by FastAPI.
+      final items = cartItems.map((item) {
+        final productId = int.tryParse(item.product.id);
+
+        if (productId == null) {
+          throw Exception(
+            'Invalid product ID: ${item.product.id}',
+          );
+        }
+
+        return {
+          'product_id': productId,
+          'quantity': item.quantity,
+        };
+      }).toList();
+
+      // Send the order to the backend.
+      final api = ref.read(apiClientProvider);
+
+      await api.post(
+        '/orders',
+        body: {
+          'items': items,
+        },
       );
+
+      if (!context.mounted) return;
+
+      // Clear the cart ONLY after the backend confirms success.
+      ref.read(cartProvider.notifier).clear();
+
+      // Reload order history next time it is displayed.
+      ref.invalidate(ordersProvider);
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: context.colors.ink,
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            content: Row(
+              children: [
+                Icon(
+                  Icons.check_circle_rounded,
+                  color: context.colors.snackAccent,
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Order placed successfully!',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+    } catch (error) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.danger,
+            content: Text(
+              'Could not place your order: $error',
+            ),
+          ),
+        );
+    }
   }
 }
 

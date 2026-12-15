@@ -4,8 +4,8 @@ import '../core/api_client.dart';
 import '../models/app_user.dart';
 import 'cart_provider.dart';
 import 'ui_providers.dart';
+import 'orders_provider.dart';
 
-/// null = nobody is signed in.
 class AuthNotifier extends Notifier<AppUser?> {
   @override
   AppUser? build() => null;
@@ -82,8 +82,10 @@ class AuthNotifier extends Notifier<AppUser?> {
 
   void _clearLocalState() {
     state = null;
+
     ref.invalidate(cartProvider);
     ref.invalidate(clientTabProvider);
+    ref.invalidate(ordersProvider);
   }
 }
 

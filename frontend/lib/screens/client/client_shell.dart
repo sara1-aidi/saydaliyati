@@ -7,6 +7,7 @@ import '../../providers/ui_providers.dart';
 import 'cart_screen.dart';
 import 'client_home_screen.dart';
 import 'profile_tab.dart';
+import 'order_history_screen.dart';
 
 class ClientShell extends ConsumerWidget {
   const ClientShell({super.key});
@@ -24,7 +25,7 @@ class ClientShell extends ConsumerWidget {
           children: const [
             ClientHomeScreen(),
             CartScreen(),
-            _ComingSoon(title: 'My orders', icon: Icons.receipt_long_rounded),
+            OrderHistoryScreen(),
             ProfileTab(),
           ],
         ),

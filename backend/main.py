@@ -105,7 +105,13 @@ class ProductIn(BaseModel):
     category: Category
     requires_prescription: bool = False
 
+class OrderItemIn(BaseModel):
+    product_id: int = Field(gt=0)
+    quantity: int = Field(gt=0, le=1000)
 
+
+class OrderIn(BaseModel):
+    items: list[OrderItemIn] = Field(min_length=1)
 # ----------------------------------------------------------------- helpers
 def product_out(r: sqlite3.Row) -> dict:
     return {
@@ -391,3 +397,304 @@ def delete_product(product_id: int, conn: sqlite3.Connection = Depends(get_conn)
     conn.commit()
     if cur.rowcount == 0:
         raise HTTPException(404, "Product not found.")
+
+
+# -------------------------------------------------------------------- orders
+
+@app.post("/orders", status_code=201)
+def create_order(
+    data: OrderIn,
+    user: sqlite3.Row = Depends(current_user),
+    conn: sqlite3.Connection = Depends(get_conn),
+):
+    # Only clients can place orders.
+    if user["role"] != "client":
+        raise HTTPException(403, "Only clients can place orders.")
+
+    # Prevent duplicate product IDs in the same order.
+    quantities = {}
+    for item in data.items:
+        quantities[item.product_id] = (
+            quantities.get(item.product_id, 0) + item.quantity
+        )
+
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+
+        order_items = []
+        total = 0
+
+        for product_id, quantity in quantities.items():
+            product = conn.execute(
+                "SELECT * FROM products WHERE id = ?",
+                (product_id,),
+            ).fetchone()
+
+            if product is None:
+                raise HTTPException(404, f"Product {product_id} not found.")
+
+            if product["quantity"] < quantity:
+                raise HTTPException(
+                    400,
+                    f"Not enough stock for {product['name']}. "
+                    f"Available: {product['quantity']}.",
+                )
+
+            unit_price = product["price"]
+            total += unit_price * quantity
+
+            order_items.append({
+                "product_id": product_id,
+                "product_name": product["name"],
+                "unit_price": unit_price,
+                "quantity": quantity,
+            })
+
+        # Create the order.
+        cursor = conn.execute(
+            """
+            INSERT INTO orders (user_id, total, status)
+            VALUES (?, ?, 'pending')
+            """,
+            (user["id"], total),
+        )
+
+        order_id = cursor.lastrowid
+
+        # Save each medicine and its quantity.
+        for item in order_items:
+            conn.execute(
+                """
+                INSERT INTO order_items
+                (order_id, product_id, product_name, unit_price, quantity)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    order_id,
+                    item["product_id"],
+                    item["product_name"],
+                    item["unit_price"],
+                    item["quantity"],
+                ),
+            )
+
+            # Decrease stock.
+            conn.execute(
+                """
+                UPDATE products
+                SET quantity = quantity - ?
+                WHERE id = ?
+                """,
+                (item["quantity"], item["product_id"]),
+            )
+
+        conn.commit()
+
+        return {
+            "id": order_id,
+            "total": total,
+            "status": "pending",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "items": order_items,
+        }
+
+    except HTTPException:
+        conn.rollback()
+        raise
+    except Exception:
+        conn.rollback()
+        raise
+
+
+@app.get("/orders")
+def get_my_orders(
+    user: sqlite3.Row = Depends(current_user),
+    conn: sqlite3.Connection = Depends(get_conn),
+):
+    rows = conn.execute(
+        """
+        SELECT id, user_id, total, status, created_at
+        FROM orders
+        WHERE user_id = ?
+        ORDER BY created_at DESC, id DESC
+        """,
+        (user["id"],),
+    ).fetchall()
+
+    result = []
+
+    for order in rows:
+        items = conn.execute(
+            """
+            SELECT product_id, product_name, unit_price, quantity
+            FROM order_items
+            WHERE order_id = ?
+            ORDER BY id
+            """,
+            (order["id"],),
+        ).fetchall()
+
+        result.append({
+            "id": order["id"],
+            "user_id": order["user_id"],
+            "total": order["total"],
+            "status": order["status"],
+            "created_at": order["created_at"],
+            "items": [
+                {
+                    "product_id": item["product_id"],
+                    "product_name": item["product_name"],
+                    "unit_price": item["unit_price"],
+                    "quantity": item["quantity"],
+                    "subtotal": item["unit_price"] * item["quantity"],
+                }
+                for item in items
+            ],
+        })
+
+    return result
+
+# -------------------------------------------------------------------- orders
+
+@app.post("/orders", status_code=201)
+def create_order(
+    data: OrderIn,
+    user: sqlite3.Row = Depends(current_user),
+    conn: sqlite3.Connection = Depends(get_conn),
+):
+    # Only clients can place orders.
+    if user["role"] != "client":
+        raise HTTPException(403, "Only clients can place orders.")
+
+    # Prevent duplicate product IDs in the same order.
+    quantities = {}
+    for item in data.items:
+        quantities[item.product_id] = (
+            quantities.get(item.product_id, 0) + item.quantity
+        )
+
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+
+        order_items = []
+        total = 0
+
+        for product_id, quantity in quantities.items():
+            product = conn.execute(
+                "SELECT * FROM products WHERE id = ?",
+                (product_id,),
+            ).fetchone()
+
+            if product is None:
+                raise HTTPException(404, f"Product {product_id} not found.")
+
+            if product["quantity"] < quantity:
+                raise HTTPException(
+                    400,
+                    f"Not enough stock for {product['name']}. "
+                    f"Available: {product['quantity']}.",
+                )
+
+            unit_price = product["price"]
+            total += unit_price * quantity
+
+            order_items.append({
+                "product_id": product_id,
+                "product_name": product["name"],
+                "unit_price": unit_price,
+                "quantity": quantity,
+            })
+
+        # Create the order.
+        cursor = conn.execute(
+            """
+            INSERT INTO orders (user_id, total, status)
+            VALUES (?, ?, 'pending')
+            """,
+            (user["id"], total),
+        )
+
+        order_id = cursor.lastrowid
+
+        # Save each medicine and its quantity.
+        for item in order_items:
+            conn.execute(
+                """
+                INSERT INTO order_items
+                (order_id, product_id, product_name, unit_price, quantity)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    order_id,
+                    item["product_id"],
+                    item["product_name"],
+                    item["unit_price"],
+                    item["quantity"],
+                ),
+            )
+
+            # Decrease stock.
+            conn.execute(
+                """
+                UPDATE products
+                SET quantity = quantity - ?
+                WHERE id = ?
+                """,
+                (item["quantity"], item["product_id"]),
+            )
+
+        conn.commit()
+
+        return {
+            "id": order_id,
+            "total": total,
+            "status": "pending",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "items": order_items,
+        }
+
+    except HTTPException:
+        conn.rollback()
+        raise
+    except Exception:
+        conn.rollback()
+        raise
+
+
+@app.get("/orders")
+def get_my_orders(
+    conn: sqlite3.Connection = Depends(get_conn),
+    user: sqlite3.Row = Depends(current_user),
+):
+    orders = conn.execute(
+        """
+        SELECT id, total, status, created_at
+        FROM orders
+        WHERE user_id = ?
+        ORDER BY id DESC
+        """,
+        (user["id"],),
+    ).fetchall()
+
+    result = []
+
+    for order in orders:
+        items = conn.execute(
+            """
+            SELECT product_id, product_name, unit_price, quantity
+            FROM order_items
+            WHERE order_id = ?
+            ORDER BY id
+            """,
+            (order["id"],),
+        ).fetchall()
+
+        result.append({
+            "id": order["id"],
+            "total": order["total"],
+            "status": order["status"],
+            "created_at": order["created_at"],
+            "items": [dict(item) for item in items],
+        })
+
+    return result
